@@ -19,7 +19,8 @@ from limited_ctmc_kbatch_sync_lumped_grouped_metrics import (
 # EXAMPLE ONLY: 10 identical workers with service rate mu=1 per time unit.
 # Replace with your workers, e.g. [(4, 1.0), (3, 2.0), (3, 3.0)].
 # GROUPS = [(3, 2.0), (4, 1.0), (3, 0.5)]
-GROUPS = [(10, 1.0)]
+# GROUPS = [(10, 1.0)]
+GROUPS = [(5, 2.0), (5, 0.5)]
 
 CONFIGS = [
     {"B": 1, "J": 1, "K": 1},

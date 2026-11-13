@@ -123,7 +123,7 @@ def print_table(rows):
         print(line(row))
 
 
-def plot_job_time_vs_J(rows, output_dir="ctmc_plots"):
+def plot_job_time_vs_J(rows, output_dir="ctmc_plots_vs_J"):
     from pathlib import Path
     import math
     import matplotlib.pyplot as plt
@@ -233,7 +233,7 @@ def plot_job_time_vs_J(rows, output_dir="ctmc_plots"):
 #     print("\nT_job_equal_share = J*T_agg assumes equal aggregation shares among jobs.")
 #     print("These are stationary mean intervals, not simulated wall-clock trajectories.")
 
-def plot_job_time_vs_J_all_B_J(rows, output_dir="ctmc_plots"):
+def plot_job_time_vs_J_all_B_J(rows, output_dir="ctmc_plots_vs_J"):
     """Combined time-vs-J plot: one curve per fixed (B, K) pair."""
     from pathlib import Path
     import math
