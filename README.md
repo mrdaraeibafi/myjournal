@@ -1,69 +1,119 @@
-# Quadratic SGD + marked CTMC
+# K-Batch-Sync: Analysis and Simulation
 
-## Run
+CTMC analysis, discrete-event simulation, and learning experiments for K-Batch-Synchronous aggregation with heterogeneous workers.
+
+## Installation
+
+Use Python 3.10 or newer. From the repository root, install the dependencies:
 
 ```bash
-pip install numpy scipy matplotlib
-python -m unittest test_quadratic_ctmc_mse.py
+python -m pip install numpy scipy matplotlib simpy torch torchvision
+```
+
+PyTorch and torchvision are needed only for the learning experiments.
+
+## Scripts and Usage
+
+Run the following commands from the repository root.
+
+### 1. CTMC model
+
+**`limited_ctmc_kbatch_sync_lumped_grouped_metrics.py`** implements the grouped, lumped CTMC model and computes stationary performance metrics, including the aggregation rate. It is imported by the analysis scripts below; it does not need to be run separately.
+
+Keep this file alongside the CTMC plotting scripts and the DES script when CTMC comparison is enabled.
+
+### 2. Aggregation time versus K
+
+**`run_ctmc_time_vs_K.py`** solves the CTMC for the specified configurations and plots the selected time metric against the aggregation threshold `K`.
+
+```bash
+python run_ctmc_time_vs_K.py
+```
+
+Edit `GROUPS`, `CONFIGS`, and `TIME_METRIC` in the script before running. The repository includes the corresponding output folder `ctmc_plots_vs_K/`.
+
+### 3. Aggregation time versus J
+
+**`run_ctmc_time_vs_J.py`** runs the CTMC experiments used to compare time metrics across values of `J` for different aggregation settings.
+
+```bash
+python run_ctmc_time_vs_J.py
+```
+
+Review the worker groups and experiment configurations in the script before running. The corresponding output folder is `ctmc_plots_vs_J/`.
+
+### 4. Discrete-event simulation and CTMC validation
+
+**`des_kbatch_sync.py`** independently simulates worker completions, buffering, and aggregation events. It estimates the aggregation rate and time metrics and supports comparison with CTMC results.
+
+```bash
+python des_kbatch_sync.py
+```
+
+Edit `GROUPS`, `CONFIGS`, and the simulation settings in the script. Results and run settings are saved in `des_outputs/` as CSV and JSON files.
+
+### 5. MNIST learning experiments
+
+**`kbatch_sync_simpy_torch_ksweep_target.py`** combines SimPy worker timing with PyTorch gradients. It compares different values of `K`, records learning trajectories, and reports the simulated time to reach a target loss. This experiment uses one active round (`J=1`); it is not driven by the CTMC solver.
+
+Example MNIST run:
+
+```bash
+python kbatch_sync_simpy_torch_ksweep_target.py --dataset mnist --rates 1.0 0.7 0.3 --B 2 --K-values 1 2 3 --rounds 100 --target-loss 0.5 --output mnist_k_comparison
+```
+
+Regenerate plots from saved results:
+
+```bash
+python kbatch_sync_simpy_torch_ksweep_target.py --plot-only --output mnist_k_comparison
+```
+
+Display all available options:
+
+```bash
+python kbatch_sync_simpy_torch_ksweep_target.py --help
+```
+
+MNIST data are stored under `data/`. Reported learning times are **simulation times**, not computer execution times. A target may not be reached within the selected number of rounds.
+
+### 6. Quadratic-objective MSE experiments
+
+**`quadratic_ctmc_mse_bundle/`** contains a separate quadratic-learning experiment:
+
+| File | Purpose |
+|------|---------|
+| `quadratic_ctmc_mse.py` | Computes exact quadratic MSE curves, theoretical bounds, and simulation comparisons. |
+| `quadratic_config.json` | Defines worker groups, model configurations, and learning parameters. |
+| `test_quadratic_ctmc_mse.py` | Tests the quadratic model implementation. |
+| `README_quadratic_ctmc_mse.md` | Documents the model assumptions and outputs. |
+| `limited_ctmc_kbatch_sync_lumped_grouped_metrics.py` | Supplies the CTMC timing model used by this experiment. |
+
+Run the experiment:
+
+```bash
+cd quadratic_ctmc_mse_bundle
 python quadratic_ctmc_mse.py --config quadratic_config.json --out quadratic_results
 ```
 
-Keep `limited_ctmc_kbatch_sync_lumped_grouped_metrics.py` alongside the script.
-The existing CTMC module is not modified. The old CSV interface is not reused:
-these results are deliberately separate from the previous SGD pipeline.
+Run its tests:
 
-Edit explicit `configurations` (K,B,J) and worker `groups` (count, rate).
-b=B*J is computed, not supplied. m is the mini-batch sample count, not b.
-Example settings are illustrative, not calibrated paper experiments.
+```bash
+python -m unittest test_quadratic_ctmc_mse.py
+```
 
-## Noise and learning assumptions
+## Main Parameters
 
-F(theta)=a/2*(theta-theta_star)^2. MSE means expected squared parameter error,
-not prediction MSE. sigma2 is per-sample variance. Each worker result has
-variance sigma2/m; a mean of K independent results has variance sigma2/(m*K).
-The simulation generates aggregate Gaussian noise directly using the square
-root of this LAST variance. No second division by K occurs.
+| Parameter | Meaning |
+|-----------|---------|
+| `GROUPS` | Worker groups: `(worker_count, service_rate)`. |
+| `K` | Number of updates required for aggregation, not necessarily distinct workers. |
+| `B` | Maximum contribution per worker to an aggregation in the CTMC/DES model. |
+| `J` | Capacity parameter in the CTMC/DES model, with worker capacity `b = B * J`. |
 
-One global learner, shared optimum, independent homogeneous additive noise,
-no staleness; timing is independent of learning. Worker completions are tokens,
-not gradients computed at old iterates. J does not introduce an extra time factor.
-Dutta is specialized to c=L=a and M_G=0; eta<=1/(2a) is enforced.
+The mean inter-aggregation time is `T_agg = 1 / aggregation_rate`. The optional equal-share metric is `T_job_equal_share = J * T_agg`; it is **not an explicitly measured job completion time**.
 
-## Exact time calculation
+## Notes
 
-H[i,j] sums aggregation event rates INCLUDING i=j. With Q the original state
-generator and initial row distribution alpha:
-
-G(z,t) = alpha exp((Q+(z-1)H)t) 1.
-
-q=1-eta*a; s0=(theta0-theta_star)^2;
-f=eta^2*sigma2/(m*K*(1-q^2)); d=eta*sigma2/(a*m*K).
-
-Exact round MSE: f+(s0-f)*q^(2r).
-Dutta round bound: d+(s0-d)*q^r.
-Exact time MSE: f+(s0-f)*G(q^2,t).
-Dutta time bound: d+(s0-d)*G(q,t).
-
-The time bound follows by conditioning on the independent aggregation count.
-The rate approximation replaces G(q^2,t) by q^(2*A*t); it is NOT an exact
-fixed-time result. It is always exported to CSV, plotted only when requested.
-Stationary initialization starts learning at theta0 in a stationary SYSTEM
-state (not stationary learning). `initial_system: empty` is also supported.
-
-Simulation samples physical CTMC completion channels, including self-events.
-It is a learning/numerical check, not the independent worker DES used previously.
-Between updates parameters are held constant. Round and time SGD samples use
-separate noise streams. Shading is a pointwise normal-approximation 95% CI of
-the mean across independent replications, not a simultaneous confidence band.
-Dutta is a dashed theoretical upper bound, not a statistical confidence band.
-
-## Outputs and limits
-
-PNG/PDF round and time figures; per-configuration CSV; summary.json with full
-settings, rates, floors and checks. No old files are overwritten outside the
-specified output directory. Duplicate configurations get distinct numbered CSVs.
-
-This implementation uses the existing dense, enumerated CTMC; large B,J or
-worker populations may be expensive. Gaussian simulation means are noisy;
-their CI may cross a theoretical bound. Increase replications for precision.
-Zero-noise experiments are valid but zero MSE cannot appear on a logarithmic axis.
+- Match worker groups, `B`, `J`, `K`, and time metrics when comparing CTMC and DES outputs; script defaults may differ.
+- CTMC state spaces can grow quickly. Start with small configurations to check runtime and memory usage.
+- The CTMC/DES capacity model and the MNIST learning experiment have different scopes; do not assume they are identical implementations.
