@@ -59,7 +59,7 @@ Edit `GROUPS`, `CONFIGS`, and the simulation settings in the script. Results and
 Example MNIST run:
 
 ```bash
-python kbatch_sync_simpy_torch_ksweep_target.py --dataset mnist --rates 1.0 0.7 0.3 --B 2 --K-values 1 2 3 --rounds 100 --target-loss 0.5 --output mnist_k_comparison
+python kbatch_sync_simpy_torch_ksweep_target.py --dataset mnist --rates 2.0 2.0 2.0 2.0 2.0 0.5 0.5 0.5 0.5 0.5 --B 1 --K-values 1 2 4 8 10 --rounds 200 --batch-size 32 --lr 0.05 --seed 42 --target-loss 0.5 --output mnist_k_comparison
 ```
 
 Regenerate plots from saved results:
