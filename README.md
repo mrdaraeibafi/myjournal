@@ -34,13 +34,13 @@ Edit `GROUPS`, `CONFIGS`, and `TIME_METRIC` in the script before running. The re
 
 ### 3. Aggregation time versus J
 
-**`run_ctmc_time_vs_J.py`** runs the CTMC experiments used to compare time metrics across values of `J` for different aggregation settings.
+**`run_ctmc_time_vs_J.py`** solves the CTMC and plots the equal-share metric `T_job_equal_share = J * T_agg` against `J`. It produces a separate plot for each `B` and a combined plot for all configured `(B, K)` pairs. Unlike the K-sweep script, it has no `TIME_METRIC` selector; the plotted metric is fixed.
 
 ```bash
 python run_ctmc_time_vs_J.py
 ```
 
-Review the worker groups and experiment configurations in the script before running. The corresponding output folder is `ctmc_plots_vs_J/`.
+Edit `GROUPS` and `CONFIGS` in the script before running. The results table includes both `T_agg` and `T_job_equal_share`; plots use only `T_job_equal_share` and are saved as PNG and PDF files in `ctmc_plots_vs_J/`.
 
 ### 4. Discrete-event simulation and CTMC validation
 
